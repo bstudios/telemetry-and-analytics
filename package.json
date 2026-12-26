@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "typegen": "cf workers types && react-router typegen",
     "typecheck": "npm run typegen && tsc",
-    "ci:build:production": "cf build && npm run d1:production:migrations:apply",
+    "ci:build:production": "node -e \"const b = process.env.WORKERS_CI_BRANCH; if (b && b !== 'main') { console.error('Refusing to run the production build for branch ' + b); process.exit(1); }\" && cf build && npm run d1:production:migrations:apply",
     "ci:build:preview": "npm run d1:preview:migrations:apply",
     "migrations:gen": "drizzle-kit generate",
     "migrations:upgradeMetadata": "drizzle-kit up",

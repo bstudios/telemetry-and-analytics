@@ -55,7 +55,7 @@ Builds, deployments and database migrations are run by [Workers Builds](https://
 | Deploy command | `npx cf deploy --prebuilt` | `npx cf previews deploy` |
 | Database | `bithellstudios-telemetry-analytics-prod` | `bithellstudios-telemetry-analytics-preview` |
 
-- **Production**: the app is built, any new migrations are applied to the production database, and then the build is deployed.
+- **Production**: the app is built, any new migrations are applied to the production database, and then the build is deployed. The build command refuses to run for any branch other than `main`, so that a branch can never be deployed to production by mistake (ie by retrying one of its builds).
 - **Previews**: any new migrations on the branch are applied to the preview database, then a [Worker Preview](https://developers.cloudflare.com/workers/previews/) is deployed and its URL is commented on the pull request. All previews share the one preview database, so if branches end up with conflicting migrations it can be dropped and rebuilt from the current branch with `npm run d1:preview:reset` (after `npx cf auth login`).
 
 These commands are set on the Worker in the Cloudflare dashboard under **Settings** > **Build**. The API token that Workers Builds uses needs the **D1: Edit** permission as well as the defaults, in order to apply migrations.
