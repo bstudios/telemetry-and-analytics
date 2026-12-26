@@ -1,11 +1,7 @@
-import {
-  json,
-  type LoaderFunctionArgs,
-  type MetaFunction,
-} from "@remix-run/cloudflare";
+import { env } from "cloudflare:workers";
 import { db } from "../d1client.server";
 import { AdamRMSInstallations } from "../db/schema/AdamRMSInstallations";
-import { Link, useLoaderData } from "@remix-run/react";
+import { Link, useLoaderData, type MetaFunction } from "react-router";
 import { and, eq, gte, isNotNull, lt, max } from "drizzle-orm";
 import {
   Button,
@@ -30,11 +26,7 @@ import {
 export const meta: MetaFunction = () => {
   return [{ title: "AdamRMS Project | Telemetry and Analytics" }];
 };
-const getInstallationStatsInMonth = async (
-  env: Env,
-  month: number,
-  year: number
-) => {
+const getInstallationStatsInMonth = async (month: number, year: number) => {
   const nextMonth = getNextMonth(month, year);
   const query = await db(env.DB)
     .select({
@@ -72,8 +64,7 @@ const getInstallationStatsInMonth = async (
   return installations;
 };
 
-export const loader = async ({ context }: LoaderFunctionArgs) => {
-  const { env } = context.cloudflare;
+export const loader = async () => {
   const date = new Date();
   date.setDate(date.getDate() - 90);
   const installationsSeenLast90Days = await db(env.DB)
@@ -118,14 +109,10 @@ export const loader = async ({ context }: LoaderFunctionArgs) => {
       month: date.month,
       year: date.year,
       monthName: getMonthName(date.month),
-      installation: await getInstallationStatsInMonth(
-        env,
-        date.month,
-        date.year
-      ),
+      installation: await getInstallationStatsInMonth(date.month, date.year),
     });
   }
-  return json({
+  return {
     installationsSeenLast90DaysCount: installationsSeenLast90Days.length,
     installationsTable: installationsSeenLast90Days
       .filter((installation) => installation.hidden !== true)
@@ -135,7 +122,7 @@ export const loader = async ({ context }: LoaderFunctionArgs) => {
       })),
     totals,
     historicInstallationStats,
-  });
+  };
 };
 
 export default function Index() {
@@ -247,8 +234,10 @@ export default function Index() {
             </Text>
             <Table>
               <Table.Thead>
-                <Table.Th>URL</Table.Th>
-                <Table.Th>Note</Table.Th>
+                <Table.Tr>
+                  <Table.Th>URL</Table.Th>
+                  <Table.Th>Note</Table.Th>
+                </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {data.installationsTable.map((installation, i) => (

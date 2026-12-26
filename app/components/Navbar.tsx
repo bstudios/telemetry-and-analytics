@@ -1,6 +1,6 @@
 import { Container, Group, Box, Text, Image } from "@mantine/core";
 import classes from "./Navbar.module.css";
-import { Link, NavLink } from "@remix-run/react";
+import { Link, NavLink } from "react-router";
 import studiosLogo from "./StudiosLogo.svg";
 
 const userLinks = [

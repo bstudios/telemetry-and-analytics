@@ -11,8 +11,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { type MetaFunction } from "@remix-run/cloudflare";
-import { Link } from "@remix-run/react";
+import { Link, type MetaFunction } from "react-router";
 import { IconBrandGithub } from "@tabler/icons-react";
 import AdamRMSLogoIcon from "~/components/AdamRMS/logoicon.svg";
 import { apiData } from "./projects.adam-rms.upload[.json]";

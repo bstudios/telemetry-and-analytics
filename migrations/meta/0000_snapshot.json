@@ -1,8 +1,6 @@
 {
-  "version": "5",
+  "version": "6",
   "dialect": "sqlite",
-  "id": "ccd363cc-b631-4a20-b169-bec408531f2a",
-  "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "adamrmsinstallations": {
       "name": "adamrmsinstallations",
@@ -95,13 +93,7 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
-          "default": {
-            "instances": false,
-            "users": false,
-            "assetsCount": false,
-            "assetsValueUSD": false,
-            "assetsMassKg": false
-          }
+          "default": "'{\"instances\":false,\"users\":false,\"assetsCount\":false,\"assetsValueUSD\":false,\"assetsMassKg\":false}'"
         }
       },
       "indexes": {
@@ -115,7 +107,8 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     },
     "adamrmstimeseries": {
       "name": "adamrmstimeseries",
@@ -155,25 +148,22 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false,
-          "default": {
-            "instances": false,
-            "users": false,
-            "assetsCount": false,
-            "assetsValueUSD": false,
-            "assetsMassKg": false
-          }
+          "default": "'{\"instances\":false,\"users\":false,\"assetsCount\":false,\"assetsValueUSD\":false,\"assetsMassKg\":false}'"
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {}
+      "uniqueConstraints": {},
+      "checkConstraints": {}
     }
   },
   "enums": {},
   "_meta": {
-    "schemas": {},
     "tables": {},
     "columns": {}
-  }
+  },
+  "id": "ccd363cc-b631-4a20-b169-bec408531f2a",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "views": {}
 }

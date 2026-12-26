@@ -11,39 +11,51 @@ The project runs under the following privacy principles:
 
 ## This project
 
-This is a [Remix](https://remix.run) project, which is a framework for building server-rendered React applications. It runs on [Cloudflare Workers](https://workers.cloudflare.com/) with their D1 database, which allows us to run the application on the edge with minimal latency - essential for telemetry collection.
-You will need to rerun typegen whenever you make changes to `wrangler.toml`.
+This is a [React Router](https://reactrouter.com) project (the successor to Remix), which is a framework for building server-rendered React applications. It runs on [Cloudflare Workers](https://workers.cloudflare.com/) with their D1 database, which allows us to run the application on the edge with minimal latency - essential for telemetry collection.
 
-It uses [Mantine](https://mantine.dev/) for UI components, and [Drizzle](https://drizzle.dev/) for database management.
+It uses [Mantine](https://mantine.dev/) for UI components, and [Drizzle](https://orm.drizzle.team/) for database management.
+
+The Worker, its bindings and its custom domain are configured in [`cloudflare.config.ts`](./cloudflare.config.ts), and the project is developed, built and deployed with the [Cloudflare CLI (`cf`)](https://developers.cloudflare.com/cf/).
 
 It is [MIT licensed](./LICENSE).
 
 ### Development
 
-We utilize Wrangler for local development to emulate the Cloudflare runtime. This is already wired up in package.json as the `dev` script:
+You will need Node.js 22.22 or later.
 
 ```sh
-# start the remix dev server and wrangler
+npm install
+
+# create the local D1 database and apply the migrations to it
+npm run d1:local:init
+
+# start the dev server, which runs the app in the Workers runtime
 npm run dev
 ```
 
-Open up [http://127.0.0.1:8788](http://127.0.0.1:8788) and you should be ready to go!
+Local development only ever uses a local simulation of the database (stored in `.cloudflare/state`). While the dev server is running you can browse it at `/cdn-cgi/local/explorer`. To wipe it and start again, run `npm run d1:local:reset`.
 
-To generate migrations after adjusting the schema, run `npx drizzle-kit generate:sqlite`
+Other useful scripts:
 
-First, build your app for production:
+| Script | Purpose |
+| --- | --- |
+| `npm run typecheck` | Generate the binding and route types, then type check |
+| `npm run lint` | Lint with ESLint |
+| `npm run build` | Production build into `.cloudflare/output` |
+| `npm run migrations:gen` | Generate a migration after adjusting the schema in `app/db/schema` |
+| `npm run migrations:check` | Check the migrations are consistent |
 
-> [!NOTE]  
-> These notes are incomplete
+### Deployment
 
-1. Create a new project on Cloudflare Pages
-1. Make sure to disable fallback mode (open) in the Cloudflare Pages settings
-1. Mount the D1 database in the project as "DB"
+Builds, deployments and database migrations are run by [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), Cloudflare's CI, which is connected to this repository. There are no GitHub Actions.
 
+| | Production (pushes to `main`) | Previews (every other branch) |
+| --- | --- | --- |
+| Build command | `npm run ci:build:production` | `npm run ci:build:preview` |
+| Deploy command | `npx cf deploy --prebuilt` | `npx cf previews deploy` |
+| Database | `bithellstudios-telemetry-analytics-prod` | `bithellstudios-telemetry-analytics-preview` |
 
-## Typegen
-Generate types for your Cloudflare bindings in `wrangler.toml`:
+- **Production**: the app is built, any new migrations are applied to the production database, and then the build is deployed.
+- **Previews**: any new migrations on the branch are applied to the preview database, then a [Worker Preview](https://developers.cloudflare.com/workers/previews/) is deployed and its URL is commented on the pull request. All previews share the one preview database, so if branches end up with conflicting migrations it can be dropped and rebuilt from the current branch with `npm run d1:preview:reset` (after `npx cf auth login`).
 
-```sh
-npm run typegen
-```
+These commands are set on the Worker in the Cloudflare dashboard under **Settings** > **Build**. The API token that Workers Builds uses needs the **D1: Edit** permission as well as the defaults, in order to apply migrations.
