@@ -4,14 +4,12 @@ import {
   Container,
   Group,
   Image,
-  List,
   SimpleGrid,
   Text,
   Title,
 } from "@mantine/core";
-import type { MetaFunction } from "@remix-run/cloudflare";
 import AdamRMSLogo from "~/components/AdamRMS/logo.svg";
-import { Link } from "@remix-run/react";
+import { Link, type MetaFunction } from "react-router";
 import { IconArrowRight } from "@tabler/icons-react";
 export const meta: MetaFunction = () => {
   return [{ title: "Bithell Studios Telemetry and Analytics Platform" }];

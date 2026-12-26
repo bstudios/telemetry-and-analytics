@@ -14,7 +14,7 @@ import {
   isRouteErrorResponse,
   useNavigation,
   useRouteError,
-} from "@remix-run/react";
+} from "react-router";
 import {
   ColorSchemeScript,
   Title,
@@ -26,7 +26,8 @@ import {
   LoadingOverlay,
   MantineProvider,
   createTheme,
-  MantineColorsTuple,
+  mantineHtmlProps,
+  type MantineColorsTuple,
 } from "@mantine/core";
 import classes from "./components/ErrorBoundary.module.css";
 import { Navbar } from "./components/Navbar";
@@ -54,7 +55,7 @@ const theme = createTheme({
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" {...mantineHtmlProps}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -114,7 +115,7 @@ export function ErrorBoundary() {
       <Container className={classes.root}>
         <Title className={classes.title}>{error.name}</Title>
         <Text c="dimmed" size="lg" ta="center" className={classes.description}>
-          {process.env.NODE_ENV !== "production"
+          {import.meta.env.DEV
             ? error.message
             : "An error occurred trying to load this page, please try again later."}
         </Text>

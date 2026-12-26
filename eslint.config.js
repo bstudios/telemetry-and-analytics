@@ -1,18 +1,86 @@
-import prettier from "prettier";
-import remixEslintConfig from "@remix-run/eslint-config";
-import drizzle from "eslint-plugin-drizzle";
-export default [
-  drizzle.configs["recommended"]
+import js from "@eslint/js";
+import prettier from "eslint-config-prettier";
+import importPlugin from "eslint-plugin-import";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import react from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+
+export default tseslint.config(
   {
-    plugins: {
-      prettier,
-      "remix-run": remixEslintConfig,
-      drizzle,
-    },
-    files: ["app/**/*.ts", "app/**/*.tsx"],
-    linterOptions: {
-      noInlineConfig: true,
-      reportUnusedDisableDirectives: "error",
+    ignores: [".cloudflare/", ".react-router/", "node_modules/"],
+  },
+
+  // Base config
+  js.configs.recommended,
+  {
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: {
+        ...globals.browser,
+        ...globals.es2022,
+      },
     },
   },
-];
+
+  // React
+  {
+    files: ["**/*.{js,jsx,ts,tsx}"],
+    extends: [
+      react.configs.flat.recommended,
+      react.configs.flat["jsx-runtime"],
+      reactHooks.configs.flat.recommended,
+      jsxA11y.flatConfigs.recommended,
+    ],
+    settings: {
+      react: {
+        version: "detect",
+      },
+      formComponents: ["Form"],
+      linkComponents: [
+        { name: "Link", linkAttribute: "to" },
+        { name: "NavLink", linkAttribute: "to" },
+      ],
+    },
+  },
+
+  // Typescript
+  {
+    files: ["**/*.{ts,tsx}"],
+    extends: [
+      tseslint.configs.recommended,
+      importPlugin.flatConfigs.recommended,
+      importPlugin.flatConfigs.typescript,
+    ],
+    settings: {
+      "import/internal-regex": "^~/",
+      "import/resolver": {
+        node: {
+          extensions: [".ts", ".tsx"],
+        },
+        typescript: {
+          alwaysTryTypes: true,
+        },
+      },
+    },
+    rules: {
+      // Virtual modules provided by the Workers runtime and the React Router Vite plugin
+      "import/no-unresolved": ["error", { ignore: ["^cloudflare:", "^virtual:"] }],
+    },
+  },
+
+  // Node (config files)
+  {
+    files: ["*.config.{js,ts,cjs}"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+
+  // Formatting is left to prettier
+  prettier
+);

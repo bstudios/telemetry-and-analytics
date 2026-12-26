@@ -1,14 +1,8 @@
-import {
-  ActionFunctionArgs,
-  json,
-  redirect,
-  type LoaderFunctionArgs,
-} from "@remix-run/cloudflare";
+import { env } from "cloudflare:workers";
+import { redirect, type ActionFunctionArgs } from "react-router";
 import { db } from "../d1client.server";
 import { AdamRMSInstallations } from "../db/schema/AdamRMSInstallations";
-import { withZod } from "@remix-validated-form/with-zod";
-import { number, z as zod } from "zod";
-import { GenericObject, validationError } from "remix-validated-form";
+import { z as zod } from "zod";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { AdamRMSTimeSeries } from "~/db/schema/AdamRMSTimeSeries";
 
@@ -74,37 +68,60 @@ export const apiData = [
   },
 ];
 
-const validator = withZod(
-  zod.object({
-    nanoid: zod.string().min(21).max(21).optional(),
-    rootUrl: zod.string().min(1),
-    version: zod.string().max(50).min(3),
-    hidden: zod.boolean().optional(),
-    devMode: zod.boolean(),
-    userDefinedString: zod.string().optional(),
-    metaData: zod.object({
-      instances: zod.number().or(zod.boolean()).optional(),
-      users: zod.number().or(zod.boolean()).optional(),
-      assetsCount: zod.number().or(zod.boolean()).optional(),
-      assetsValueUSD: zod.number().or(zod.boolean()).optional(),
-      assetsMassKg: zod.number().or(zod.boolean()).optional(),
-    }),
-  })
-);
+const validator = zod.object({
+  nanoid: zod.string().min(21).max(21).optional(),
+  rootUrl: zod.string().min(1),
+  version: zod.string().max(50).min(3),
+  hidden: zod.boolean().optional(),
+  devMode: zod.boolean(),
+  userDefinedString: zod.string().optional(),
+  metaData: zod.object({
+    instances: zod.number().or(zod.boolean()).optional(),
+    users: zod.number().or(zod.boolean()).optional(),
+    assetsCount: zod.number().or(zod.boolean()).optional(),
+    assetsValueUSD: zod.number().or(zod.boolean()).optional(),
+    assetsMassKg: zod.number().or(zod.boolean()).optional(),
+  }),
+});
 
-export const action = async ({ context, request }: ActionFunctionArgs) => {
-  const { env, cf } = context.cloudflare;
+type MetaData = NonNullable<typeof AdamRMSTimeSeries.$inferInsert.metaData>;
+
+const json = (body: unknown, status: number) =>
+  Response.json(body, { status });
+
+/**
+ * Responds with the first validation message for each field, keyed by the
+ * path of the field (ie `metaData.users`)
+ */
+const validationError = (error: zod.ZodError) => {
+  const fieldErrors: { [path: string]: string } = {};
+  for (const issue of error.issues) {
+    const path = issue.path
+      .map((segment, i) =>
+        typeof segment === "number"
+          ? `[${segment}]`
+          : (i === 0 ? "" : ".") + String(segment)
+      )
+      .join("");
+    if (fieldErrors[path] === undefined) fieldErrors[path] = issue.message;
+  }
+  return json({ fieldErrors }, 422);
+};
+
+export const action = async ({ request }: ActionFunctionArgs) => {
   if (request.method !== "PUT") {
     return json({ message: "Method not allowed" }, 405);
   }
+  // Populated by Cloudflare for requests that arrive through its network
+  const cf = (request.cf ?? {}) as Partial<IncomingRequestCfProperties>;
   let payload: unknown;
   try {
     payload = await request.json();
-  } catch (e) {
+  } catch {
     return json({ message: "Invalid JSON" }, 400);
   }
-  const validated = await validator.validate(payload as GenericObject);
-  if (validated.error) return validationError(validated.error);
+  const validated = validator.safeParse(payload);
+  if (!validated.success) return validationError(validated.error);
 
   const findInstallation = await db(env.DB)
     .select({ id: AdamRMSInstallations.id })
@@ -159,7 +176,7 @@ export const action = async ({ context, request }: ActionFunctionArgs) => {
       assetsMassKg: Number.isInteger(validated.data.metaData.assetsMassKg)
         ? validated.data.metaData.assetsMassKg
         : false,
-    },
+    } as MetaData,
   };
   if (findInstallation.length > 0) {
     installationId = findInstallation[0].id;
@@ -176,7 +193,6 @@ export const action = async ({ context, request }: ActionFunctionArgs) => {
         ...installationData,
       })
       .returning({ insertedId: AdamRMSInstallations.id });
-    if (insert.error) return json({ message: insert.error }, 500);
     installationId = insert[0].insertedId;
   }
 
@@ -192,7 +208,7 @@ export const action = async ({ context, request }: ActionFunctionArgs) => {
         assetsCount: validated.data.metaData.assetsCount || false,
         assetsValueUSD: validated.data.metaData.assetsValueUSD || false,
         assetsMassKg: validated.data.metaData.assetsMassKg || false,
-      },
+      } as MetaData,
     });
   if (insertTimeSeries.error)
     return json({ message: insertTimeSeries.error }, 500);
